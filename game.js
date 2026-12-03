@@ -168,7 +168,7 @@ function makePoodle(){const g=new T.Group(),fur=stdM({color:0xf3efe8,roughness:1
 const jimmy=makePoodle(),jim={x:2.5,s:6,a:0};
 const PRAISE=['Steezy!','Woof woof! Nice!','Good human!','Tail wags for that one!','Pawsome!'];
 const TUT=[
- {say:"Hi, I'm Jimmy! I'm a miniature poodle and I'll teach you to ski steezy. First, hold A or D to carve left and right.",task:'Carve left and right',chk:()=>tut.l>0.5&&tut.r>0.5},
+ {say:"Hi, I'm Jimmy! Everyone rides with me before their first real run. I'm a miniature poodle and I'll teach you to ski steezy. First, hold A or D to carve left and right.",task:'Carve left and right',chk:()=>tut.l>0.5&&tut.r>0.5},
  {say:"Nice turns! Now hold W to tuck down low and go fast.",task:'Get up to 45 mph',chk:()=>sk.v*2.237>=45},
  {say:"Zoomies! Hold S to dig your edges in and brake.",task:'Slow down below 20 mph',chk:()=>sk.v*2.237<20},
  {say:"Tap Space to ollie. It's a little hop, like me when somebody says \"treat\".",task:'Do an ollie',ev:'ollie'},
@@ -183,7 +183,7 @@ function jsay(txt,task,done){$('jtext').textContent=txt;const t=$('jtask');t.tex
 function hideJimmy(){tut=null;$('jimmy').hidden=true;$('jbtns').hidden=true;jimmy.g.visible=false}
 function startTut(){tut={i:0,l:0,r:0,wait:0,featEnd:0,end:false};jim.x=sk.x+2.5;jim.s=sk.s-1;jimmy.g.visible=true;tutGo(0)}
 function tutGo(i){const st=TUT[i];tut.i=i;tut.wait=0;$('jstep').textContent=(i+1)+' / '+TUT.length;jsay(st.say,st.task||'');if(st.feat)placeFeat(st.feat);
-  if(st.end){tut.end=true;$('jbtns').hidden=false;$('jskip').hidden=true}else{$('jbtns').hidden=true;$('jskip').hidden=false}}
+  if(st.end){tut.end=true;tutDone=true;try{localStorage.setItem('steezy-tut','1')}catch(e){}showBest();$('jbtns').hidden=false;$('jskip').hidden=true}else{$('jbtns').hidden=true;$('jskip').hidden=!tutDone}}
 function placeFeat(kind){const s0=sk.s+Math.max(70,sk.v*3.4),x=Math.max(-14,Math.min(14,sk.x));
   if(kind==='rail'){addRail(s0+3.2,16,x,true);tut.featEnd=s0+19}else{addKicker(s0,x,3,8.5,9,1.6);tut.featEnd=s0+8.5}}
 function good(){const st=TUT[tut.i];jsay(PRAISE[Math.random()*PRAISE.length|0],st.task,true);tut.wait=1.8}
@@ -225,6 +225,7 @@ const setG=(n,v,t=0.08)=>{if(au)au[n].g.gain.setTargetAtTime(muted?0:v,ac.curren
 
 /* ---------- save ---------- */
 let best=0;try{best=Math.max(0,+(localStorage.getItem('steezy-best')||0)||0)}catch(e){}
+let tutDone=best>0;try{tutDone=tutDone||localStorage.getItem('steezy-tut')==='1'}catch(e){}
 const saveBest=()=>{try{localStorage.setItem('steezy-best',String(best))}catch(e){}};
 
 /* ---------- input ---------- */
@@ -271,14 +272,14 @@ function spawnTrees(){const s0=sk?sk.s:0;let ch=false;while(gen.tree<s0+780){tre
   if(ch)treeDirty=true}
 
 function newSkier(){return{x:0,s:8,a:0,ca:0,v:14,hy:0,vn:0,air:false,by:0,pitch:0,grind:null,bail:0,tuck:0,onF:null,fu:0,airT:0,spin:0,flip:0,grabT:0,grab:'',switchOff:false,stance:0,grindT:0,grindM:0,grindSU:0,lean:0,rx:0,rz:0,vb:0}}
-function start(tm){tm=tm===true;audioInit();hideJimmy();R=rng(Date.now()|0);trees.length=0;clearParts();gen={tree:-60};
+function start(tm){tm=tm===true||!tutDone;audioInit();hideJimmy();R=rng(Date.now()|0);trees.length=0;clearParts();gen={tree:-60};
   sk=newSkier();run={score:0,combo:0,comboT:0,tricks:0,bestTrick:null,top:0,t:0,bails:0,done:false,dead:false};
   if(tm){clearFeats();arch(4,'DROP IN','#ff6b2c')}else genFeatures();$('prog').hidden=true;$('hint').hidden=tm;spawnTrees();refreshTrees();camInit=false;mode='play';paused=false;releaseKeys();jumpEdge=qEdge=eEdge=false;
   $('menu').hidden=true;$('results').hidden=true;$('pause').hidden=true;$('hud').hidden=false;$('pops').textContent='';updHud();if(tm)startTut();else popup('DROP IN','',0x7fd4ff)}
 function pause(){if(paused)return;paused=true;releaseKeys();$('pause').hidden=false;for(const n of['wind','scrape','grind'])setG(n,0);if(au)au.hum.g.gain.value=0}
 function resume(){paused=false;$('pause').hidden=true}
 function toMenu(){hideJimmy();mode='menu';paused=false;$('pause').hidden=true;$('results').hidden=true;$('hud').hidden=true;$('menu').hidden=false;showBest();for(const n of['wind','scrape','grind'])setG(n,0);if(au)au.hum.g.gain.value=0}
-function showBest(){$('bestm').textContent=best?'Best run: '+best.toLocaleString()+' pts':''}
+function showBest(){$('startb').lastChild.textContent=tutDone?'Ride forever · one bail and it\'s over':'New here? Jimmy\'s tutorial comes first';$('bestm').textContent=best?'Best run: '+best.toLocaleString()+' pts':''}
 $('startb').onclick=()=>start();$('tutb').onclick=()=>start(true);$('againb').onclick=()=>start();$('rmenub').onclick=toMenu;$('resumeb').onclick=resume;$('restartb').onclick=()=>start(!!tut);$('quitb').onclick=toMenu;
 $('pauseb').onclick=e=>{e.currentTarget.blur();pause()};
 showBest();
