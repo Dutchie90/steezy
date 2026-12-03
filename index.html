@@ -32,6 +32,7 @@ kbd{display:inline-block;min-width:22px;padding:0 6px;border-radius:5px;backgrou
 #score{font:italic 900 54px/1 "Barlow Condensed",sans-serif;text-shadow:0 3px 14px rgba(0,30,70,.45);font-variant-numeric:tabular-nums}
 #combo{font:italic 900 24px/1.1 "Barlow Condensed",sans-serif;color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.4);min-height:28px}
 #cbar{width:150px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:3px}
+#dist{font-weight:800;font-size:19px;margin-top:4px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 #cbar i{display:block;height:100%;width:0;background:var(--gold)}
 #spdbox{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));text-align:right}
 #spd{font:italic 900 46px/1 "Barlow Condensed",sans-serif;text-shadow:0 3px 14px rgba(0,30,70,.45);font-variant-numeric:tabular-nums}
@@ -61,7 +62,7 @@ h2{font:italic 900 40px/1 "Barlow Condensed",sans-serif;margin:0;text-transform:
 #jface.talk{animation:jt .5s ease-out}#jface.talk .mouth{animation:jm .25s 2}
 @keyframes jt{0%{transform:rotate(-8deg) scale(.9)}50%{transform:rotate(6deg) scale(1.05)}100%{transform:none}}
 @keyframes jm{50%{transform:translateY(3px)}}
-.jb{flex:1;min-width:0}.jn{font:italic 900 22px/1 "Barlow Condensed",sans-serif;color:#e6b47c;letter-spacing:.04em}.jn small{font:600 14px "Barlow Condensed",sans-serif;color:var(--dim);margin-left:6px;letter-spacing:0}
+.jb{flex:1;min-width:0}.jn{font:italic 900 22px/1 "Barlow Condensed",sans-serif;color:#fff;letter-spacing:.04em}.jn small{font:600 14px "Barlow Condensed",sans-serif;color:var(--dim);margin-left:6px;letter-spacing:0}
 #jtext{margin:4px 0 6px;font-size:19px;line-height:1.25}
 #jtask{font-weight:800;font-size:18px;color:var(--gold)}#jtask.done{color:#7dff9a}
 #jbtns{margin-top:8px}#jbtns button{min-height:42px;font-size:18px}
@@ -75,7 +76,7 @@ h2{font:italic 900 40px/1 "Barlow Condensed",sans-serif;margin:0;text-transform:
 <div id="err" hidden></div>
 
 <div id="hud" hidden>
-  <div id="scorebox"><div id="score">0</div><div id="combo"></div><div id="cbar"><i></i></div></div>
+  <div id="scorebox"><div id="score">0</div><div id="combo"></div><div id="cbar"><i></i></div><div id="dist">0 m</div></div>
   <div id="prog"><i></i></div>
   <div id="spdbox"><div id="spd">0</div><small>MPH</small><button id="pauseb">Pause (Esc)</button></div>
   <div id="pops"></div>
@@ -89,9 +90,9 @@ h2{font:italic 900 40px/1 "Barlow Condensed",sans-serif;margin:0;text-transform:
 
 <div id="menu" class="panel">
   <h1 class="title">Steezy<span>Skiing</span></h1>
-  <p class="tag">Drop in, send the kickers, lock onto rails. Every trick scores; chain them for a combo.</p>
+  <p class="tag">Endless mountain, one life. Send the kickers, lock onto rails, chain tricks for combos. One bail and your run is over.</p>
   <button class="go" id="startb">Drop in</button>
-  <button id="tutb" class="tutb"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#bfe3ff"/><g stroke="#a86f3a" stroke-width="2"><ellipse cx="27" cy="74" rx="16" ry="27" fill="#e6b47c"/><ellipse cx="93" cy="74" rx="16" ry="27" fill="#e6b47c"/><circle cx="44" cy="32" r="15" fill="#e6b47c"/><circle cx="76" cy="32" r="15" fill="#e6b47c"/><circle cx="60" cy="25" r="17" fill="#e6b47c"/><ellipse cx="60" cy="62" rx="28" ry="26" fill="#d59a5e"/><ellipse cx="60" cy="80" rx="17" ry="13" fill="#e6b47c"/></g><rect x="36" y="38" width="48" height="13" rx="6.5" fill="#23b4ff" stroke="#1a1210" stroke-width="2.5"/><circle cx="49" cy="61" r="5" fill="#1a1210"/><circle cx="71" cy="61" r="5" fill="#1a1210"/><circle cx="51" cy="59" r="1.7" fill="#fff"/><circle cx="73" cy="59" r="1.7" fill="#fff"/><ellipse cx="60" cy="74" rx="6.5" ry="4.8" fill="#1a1210"/><g class="mouth"><path d="M57 83 Q60 95 63 83 Z" fill="#ff7a8a"/><path d="M53 81 Q60 87 67 81" stroke="#1a1210" stroke-width="2" fill="none"/></g></svg><span>Tutorial with Jimmy<small>A miniature poodle shows you every trick</small></span></button>
+  <button id="tutb" class="tutb"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#bfe3ff"/><g stroke="#c8c0b4" stroke-width="2"><ellipse cx="27" cy="74" rx="16" ry="27" fill="#ffffff"/><ellipse cx="93" cy="74" rx="16" ry="27" fill="#ffffff"/><circle cx="44" cy="32" r="15" fill="#ffffff"/><circle cx="76" cy="32" r="15" fill="#ffffff"/><circle cx="60" cy="25" r="17" fill="#ffffff"/><ellipse cx="60" cy="62" rx="28" ry="26" fill="#f3efe8"/><ellipse cx="60" cy="80" rx="17" ry="13" fill="#ffffff"/></g><rect x="36" y="38" width="48" height="13" rx="6.5" fill="#23b4ff" stroke="#1a1210" stroke-width="2.5"/><circle cx="49" cy="61" r="5" fill="#1a1210"/><circle cx="71" cy="61" r="5" fill="#1a1210"/><circle cx="51" cy="59" r="1.7" fill="#fff"/><circle cx="73" cy="59" r="1.7" fill="#fff"/><ellipse cx="60" cy="74" rx="6.5" ry="4.8" fill="#1a1210"/><g class="mouth"><path d="M57 83 Q60 95 63 83 Z" fill="#ff7a8a"/><path d="M53 81 Q60 87 67 81" stroke="#1a1210" stroke-width="2" fill="none"/></g></svg><span>Tutorial with Jimmy<small>A miniature poodle shows you every trick</small></span></button>
   <div class="best" id="bestm"></div>
   <div class="keys">
     <b><kbd>A</kbd> <kbd>D</kbd></b><span>Carve left / right</span>
@@ -100,13 +101,13 @@ h2{font:italic 900 40px/1 "Barlow Condensed",sans-serif;margin:0;text-transform:
     <b><kbd>Q</kbd> <kbd>E</kbd></b><span>Spin left / right in the air (hold): 180, 360, 540…</span>
     <b><kbd>W</kbd> <kbd>S</kbd> in air</b><span>Frontflip / backflip (hold)</span>
     <b>Rails</b><span>Ride the ramp or ollie on. <kbd>Q</kbd> <kbd>E</kbd> switch up, <kbd>Space</kbd> pop off</span>
-    <b>Landing</b><span>Land forwards or switch, skis flat. Crooked = bail and you lose your combo</span>
+    <b>Wipeouts</b><span>Land forwards or switch with skis flat. A crooked landing or a tree ends your run</span>
   </div>
   <div class="more">More games by Holland: <a href="https://dutchie90.github.io/rush/" target="_blank" rel="noopener">Rush</a> · <a href="https://dutchie90.github.io/bean-boulevard/" target="_blank" rel="noopener">Bean Boulevard</a></div>
 </div>
 
 <div id="jimmy" hidden>
-  <svg id="jface" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#bfe3ff"/><g stroke="#a86f3a" stroke-width="2"><ellipse cx="27" cy="74" rx="16" ry="27" fill="#e6b47c"/><ellipse cx="93" cy="74" rx="16" ry="27" fill="#e6b47c"/><circle cx="44" cy="32" r="15" fill="#e6b47c"/><circle cx="76" cy="32" r="15" fill="#e6b47c"/><circle cx="60" cy="25" r="17" fill="#e6b47c"/><ellipse cx="60" cy="62" rx="28" ry="26" fill="#d59a5e"/><ellipse cx="60" cy="80" rx="17" ry="13" fill="#e6b47c"/></g><rect x="36" y="38" width="48" height="13" rx="6.5" fill="#23b4ff" stroke="#1a1210" stroke-width="2.5"/><circle cx="49" cy="61" r="5" fill="#1a1210"/><circle cx="71" cy="61" r="5" fill="#1a1210"/><circle cx="51" cy="59" r="1.7" fill="#fff"/><circle cx="73" cy="59" r="1.7" fill="#fff"/><ellipse cx="60" cy="74" rx="6.5" ry="4.8" fill="#1a1210"/><g class="mouth"><path d="M57 83 Q60 95 63 83 Z" fill="#ff7a8a"/><path d="M53 81 Q60 87 67 81" stroke="#1a1210" stroke-width="2" fill="none"/></g></svg>
+  <svg id="jface" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#bfe3ff"/><g stroke="#c8c0b4" stroke-width="2"><ellipse cx="27" cy="74" rx="16" ry="27" fill="#ffffff"/><ellipse cx="93" cy="74" rx="16" ry="27" fill="#ffffff"/><circle cx="44" cy="32" r="15" fill="#ffffff"/><circle cx="76" cy="32" r="15" fill="#ffffff"/><circle cx="60" cy="25" r="17" fill="#ffffff"/><ellipse cx="60" cy="62" rx="28" ry="26" fill="#f3efe8"/><ellipse cx="60" cy="80" rx="17" ry="13" fill="#ffffff"/></g><rect x="36" y="38" width="48" height="13" rx="6.5" fill="#23b4ff" stroke="#1a1210" stroke-width="2.5"/><circle cx="49" cy="61" r="5" fill="#1a1210"/><circle cx="71" cy="61" r="5" fill="#1a1210"/><circle cx="51" cy="59" r="1.7" fill="#fff"/><circle cx="73" cy="59" r="1.7" fill="#fff"/><ellipse cx="60" cy="74" rx="6.5" ry="4.8" fill="#1a1210"/><g class="mouth"><path d="M57 83 Q60 95 63 83 Z" fill="#ff7a8a"/><path d="M53 81 Q60 87 67 81" stroke="#1a1210" stroke-width="2" fill="none"/></g></svg>
   <div class="jb"><div class="jn">JIMMY <small>Tutorial · <span id="jstep"></span></small></div><p id="jtext"></p><div id="jtask"></div>
     <div id="jbtns" class="row" hidden><button class="go" id="jgo">Drop in</button><button id="jmenu">Menu</button></div></div>
   <button id="jskip">Skip</button>
@@ -125,6 +126,6 @@ h2{font:italic 900 40px/1 "Barlow Condensed",sans-serif;margin:0;text-transform:
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>
