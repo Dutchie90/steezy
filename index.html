@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Steezy Skiing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--glass:rgba(12,20,32,.62);--ink:#f5f8fc;--dim:#a9b7c8;--ice:#7fd4ff;--hot:#ff6b2c;--gold:#ffd25a;--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#cfdceb;color:var(--ink);font:16px/1.4 "Barlow Condensed",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#err{position:fixed;left:16px;right:16px;bottom:16px;background:#7a0000;color:#fff;padding:10px 14px;border-radius:8px;z-index:9}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 28px));max-height:calc(100% - 28px);overflow:auto;background:var(--glass);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border:1px solid var(--line);border-radius:18px;padding:26px 26px 20px;box-shadow:0 20px 60px rgba(0,20,50,.35)}
+.title{font:italic 900 clamp(54px,12vw,84px)/.86 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0;text-transform:uppercase;background:linear-gradient(180deg,#fff 0%,#dff3ff 55%,#7fd4ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,60,120,.35))}
+.title span{display:block;color:var(--hot);-webkit-text-fill-color:var(--hot)}
+.tag{color:var(--dim);margin:10px 0 18px;font-size:18px}
+button{font:800 19px "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;min-height:50px;padding:10px 20px;border-radius:12px;border:0;cursor:pointer;color:#fff;background:#2a3646;transition:transform .08s,filter .15s}
+button:hover{filter:brightness(1.15)}button:active{transform:scale(.97)}
+button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.go{background:linear-gradient(135deg,#ff7a2c,#e5371a);width:100%;font-size:24px;font-style:italic}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1 1 150px}
+.best{margin:12px 0 4px;color:var(--gold);font-weight:800;font-size:20px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:17px;color:var(--dim)}
+.keys b{color:var(--ink);font-weight:800;white-space:nowrap}
+kbd{display:inline-block;min-width:22px;padding:0 6px;border-radius:5px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);font:800 15px "Barlow Condensed",sans-serif;color:#fff;text-align:center}
+.more{margin-top:14px;font-size:16px;color:var(--dim)}.more a{color:var(--ice);font-weight:800;text-decoration:none}.more a:hover{text-decoration:underline}
+#hud{position:fixed;inset:0;pointer-events:none}
+#scorebox{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:max(14px,env(safe-area-inset-top,0px))}
+#score{font:italic 900 54px/1 "Barlow Condensed",sans-serif;text-shadow:0 3px 14px rgba(0,30,70,.45);font-variant-numeric:tabular-nums}
+#combo{font:italic 900 24px/1.1 "Barlow Condensed",sans-serif;color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.4);min-height:28px}
+#cbar{width:150px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:3px}
+#cbar i{display:block;height:100%;width:0;background:var(--gold)}
+#spdbox{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));text-align:right}
+#spd{font:italic 900 46px/1 "Barlow Condensed",sans-serif;text-shadow:0 3px 14px rgba(0,30,70,.45);font-variant-numeric:tabular-nums}
+#spdbox small{display:block;font-weight:800;color:#fff;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#spdbox button{pointer-events:auto;min-height:34px;padding:4px 12px;font-size:15px;margin-top:6px;background:rgba(12,20,32,.55)}
+#prog{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(320px,40vw);height:8px;border-radius:4px;background:rgba(12,20,32,.35);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ice),#fff)}
+#pops{position:absolute;left:50%;top:26%;transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
+.pop{font:italic 900 clamp(26px,5vw,44px)/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;white-space:nowrap;text-shadow:0 3px 16px rgba(0,20,60,.55);animation:pop 1.9s ease-out forwards}
+.pop small{display:block;text-align:center;font-size:.62em;color:var(--gold)}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.08)}20%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#hint{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-weight:800;font-size:17px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.55);white-space:nowrap}
+#touch{position:absolute;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#touch div{display:flex;gap:8px;align-items:flex-end}
+#touch button{pointer-events:auto;width:clamp(54px,14vw,76px);height:clamp(54px,14vw,76px);border-radius:50%;padding:0;background:rgba(12,20,32,.5);font-size:17px;touch-action:none}
+#touch button.sm{width:clamp(46px,11vw,60px);height:clamp(46px,11vw,60px);font-size:13px}
+#touch button.on{background:rgba(255,255,255,.4)}
+#touch .t{background:rgba(255,107,44,.6)}
+.stats{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:14px 0 18px;font-size:19px;color:var(--dim)}
+.stats b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.big{font:italic 900 64px/1 "Barlow Condensed",sans-serif;color:var(--gold);margin:4px 0}
+h2{font:italic 900 40px/1 "Barlow Condensed",sans-serif;margin:0;text-transform:uppercase}
+@media (hover:none),(max-width:760px){#touch{display:flex}#hint{display:none}}
+@media (max-width:600px){#score{font-size:40px}#spd{font-size:34px}#cbar{width:110px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="err" hidden></div>
+
+<div id="hud" hidden>
+  <div id="scorebox"><div id="score">0</div><div id="combo"></div><div id="cbar"><i></i></div></div>
+  <div id="prog"><i></i></div>
+  <div id="spdbox"><div id="spd">0</div><small>MPH</small><button id="pauseb">Pause (Esc)</button></div>
+  <div id="pops"></div>
+  <div id="hint">A / D carve · W tuck · S brake · SPACE ollie · Air: Q / E spin, SPACE flip, W / S grab</div>
+  <div id="touch">
+    <div><button data-k="L" aria-label="Carve left">◀</button><button data-k="R" aria-label="Carve right">▶</button></div>
+    <div><button class="sm" data-k="W" aria-label="Tuck, or tail grab in the air">TUCK</button><button class="sm" data-k="S" aria-label="Brake, or mute grab in the air">BRAKE</button></div>
+    <div><button data-k="Q" aria-label="Spin left">Q</button><button data-k="E" aria-label="Spin right">E</button><button class="t" data-k="J" aria-label="Ollie, or flip in the air">␣</button></div>
+  </div>
+</div>
+
+<div id="menu" class="panel">
+  <h1 class="title">Steezy<span>Skiing</span></h1>
+  <p class="tag">Drop in, send the kickers, lock onto rails. Every trick scores; chain them for a combo.</p>
+  <button class="go" id="startb">Drop in</button>
+  <div class="best" id="bestm"></div>
+  <div class="keys">
+    <b><kbd>A</kbd> <kbd>D</kbd></b><span>Carve left / right</span>
+    <b><kbd>W</kbd> <kbd>S</kbd></b><span>Tuck for speed / brake</span>
+    <b><kbd>Space</kbd></b><span>Ollie on the snow · backflip in the air (hold)</span>
+    <b><kbd>Q</kbd> <kbd>E</kbd></b><span>Spin left / right in the air (hold): 180, 360, 540…</span>
+    <b><kbd>W</kbd> <kbd>S</kbd> in air</b><span>Tail grab / mute grab</span>
+    <b>Rails</b><span>Ride the ramp or ollie on. <kbd>Q</kbd> <kbd>E</kbd> switch up, <kbd>Space</kbd> pop off</span>
+    <b>Landing</b><span>Land forwards or switch, skis flat. Crooked = bail and you lose your combo</span>
+  </div>
+  <div class="more">More games by Holland: <a href="https://dutchie90.github.io/rush/" target="_blank" rel="noopener">Rush</a> · <a href="https://dutchie90.github.io/bean-boulevard/" target="_blank" rel="noopener">Bean Boulevard</a></div>
+</div>
+
+<div id="pause" class="panel" hidden>
+  <h2>Paused</h2>
+  <div class="row" style="margin-top:16px"><button class="go" id="resumeb">Resume</button><button id="restartb">Restart run</button><button id="quitb">Menu</button></div>
+</div>
+
+<div id="results" class="panel" hidden>
+  <h2 id="rtitle">Run complete</h2>
+  <div class="big" id="rscore">0</div>
+  <div class="stats" id="rstats"></div>
+  <div class="row"><button class="go" id="againb">Ride again</button><button id="rmenub">Menu</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
