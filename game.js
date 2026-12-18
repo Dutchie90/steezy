@@ -31,8 +31,8 @@ const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,un
   vertexShader:'varying vec3 vW;void main(){vW=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform vec3 top;uniform vec3 hor;uniform vec3 sun;varying vec3 vW;void main(){vec3 d=normalize(vW);float h=max(d.y,0.);vec3 c=mix(hor,top,pow(h,.42));float s=max(dot(d,sun),0.);c+=vec3(1.,.95,.85)*(pow(s,1500.)*14.+pow(s,40.)*.35+pow(s,6.)*.12);if(d.y<0.)c=hor;gl_FragColor=vec4(c,1.);}'});
 const sky=new T.Mesh(new T.SphereGeometry(5000,32,16),skyMat);scene.add(sky);
-{const ss=new T.Scene();ss.add(new T.Mesh(new T.SphereGeometry(50,32,16),skyMat));const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(ss,0.03).texture}
-const hemi=new T.HemisphereLight(0xbcd6ff,0xe6edf5,0.7);scene.add(hemi);
+/* no environment map: PMREM renders the scene black on some GPUs */
+const hemi=new T.HemisphereLight(0xbcd6ff,0xe6edf5,1.1);scene.add(hemi,new T.AmbientLight(0xffffff,0.3));
 const sun=new T.DirectionalLight(0xfff0dc,2.7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:300});sun.shadow.bias=-0.0003;sun.shadow.normalBias=0.04;scene.add(sun,sun.target);
 
@@ -59,7 +59,7 @@ const powH=(u,v)=>fbm(NZ2,u,v,4,5);
 const powC=pix(256,256,(u,v)=>{const n=fbm(NZ2,u,v,4,5),k=232+n*18;return[k-6,k-2,k+6]},true);
 const powN=normalTex(256,256,powH,5);
 const smokeT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
-const stdM=o=>new T.MeshStandardMaterial(o);
+const stdM=o=>new T.MeshStandardMaterial(o.metalness>0.35?Object.assign({},o,{metalness:0.35}):o);
 const snowM=(map,nm,rep)=>{map.repeat.set(rep,rep);nm.repeat.set(rep,rep);return stdM({map,normalMap:nm,normalScale:new T.Vector2(0.6,0.6),roughness:0.82,metalness:0,envMapIntensity:0.6})};
 
 /* ---------- ground: the groomed piste and powder either side, following the rider in 40 m steps ---------- */
