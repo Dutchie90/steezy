@@ -141,17 +141,167 @@ function makeSkier(){let dflt=null;const root=new T.Group(),spin=new T.Group(),f
   const jacket=stdM({color:0xff6b2c,roughness:0.6}),pants=stdM({color:0x1f2a38,roughness:0.85}),dark=stdM({color:0x14171c,roughness:0.6}),helmet=stdM({color:0xf2f4f7,roughness:0.35}),gog=stdM({color:0xff8a1a,metalness:1,roughness:0.08,envMapIntensity:1.5}),skiM=stdM({color:0x111318,roughness:0.4}),skiTop=stdM({color:0x23b4ff,roughness:0.35}),glove=stdM({color:0x111111,roughness:0.7}),poleM=stdM({color:0xb8bec8,metalness:0.8,roughness:0.3});
   const box=(w,h,d,m,x,y,z,rx=0,rz=0,par=dflt)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;par.add(o);return o};
   /* legs and skis hang from the hips so grabs can tuck and tweak them */
-  const lower=new T.Group(),LI=new T.Group();lower.position.y=0.95;LI.position.y=-0.95;lower.add(LI);body.add(lower);dflt=LI;
+  const feet=[],hands=[],lower=new T.Group(),LI=new T.Group();lower.position.y=0.95;LI.position.y=-0.95;lower.add(LI);body.add(lower);dflt=LI;
   for(const sx of[-1,1]){box(0.1,0.03,1.7,skiM,sx*0.13,0.02,0.05);box(0.096,0.006,1.4,skiTop,sx*0.13,0.04,0.02);box(0.1,0.03,0.28,skiM,sx*0.13,0.07,0.98,-0.45);box(0.1,0.03,0.18,skiM,sx*0.13,0.05,-0.84,0.3);
-    box(0.14,0.24,0.32,dark,sx*0.13,0.16,0.02);box(0.13,0.46,0.15,pants,sx*0.13,0.45,0.09,-0.32);box(0.15,0.46,0.17,pants,sx*0.13,0.8,0.05,0.42)}
+    box(0.14,0.24,0.32,dark,sx*0.13,0.16,0.02);{const fm=new T.Object3D();fm.position.set(sx*0.13,0.14,-0.02);LI.add(fm);feet.push(fm)}box(0.13,0.46,0.15,pants,sx*0.13,0.45,0.09,-0.32);box(0.15,0.46,0.17,pants,sx*0.13,0.8,0.05,0.42)}
   dflt=body;body.add(upper);upper.position.set(0,0.98,0);
   box(0.44,0.58,0.28,jacket,0,0.28,0.02,0.32,0,upper);box(0.46,0.12,0.3,jacket,0,0.02,-0.04,0,0,upper);
   const head=new T.Mesh(new T.SphereGeometry(0.155,18,14),helmet);head.position.set(0,0.68,0.12);head.castShadow=true;upper.add(head);
-  box(0.24,0.075,0.08,gog,0,0.67,0.25,0,0,upper);box(0.2,0.1,0.06,dark,0,0.56,0.22,0,0,upper);
-  const arms=[];for(const sx of[-1,1]){const sh=new T.Group();sh.position.set(sx*0.26,0.45,0.04);upper.add(sh);box(0.11,0.34,0.12,jacket,0,-0.15,0.04,-0.5,sx*0.15,sh);box(0.1,0.3,0.1,jacket,sx*0.03,-0.3,0.22,-1.25,0,sh);box(0.11,0.11,0.12,glove,sx*0.03,-0.33,0.38,0,0,sh);
+  box(0.24,0.075,0.08,gog,0,0.67,0.25,0,0,upper);box(0.2,0.1,0.06,dark,0,0.56,0.22,0,0,upper).userData.box=1;
+  const arms=[];for(const sx of[-1,1]){const sh=new T.Group();sh.position.set(sx*0.26,0.45,0.04);upper.add(sh);box(0.11,0.34,0.12,jacket,0,-0.15,0.04,-0.5,sx*0.15,sh);box(0.1,0.3,0.1,jacket,sx*0.03,-0.3,0.22,-1.25,0,sh);box(0.11,0.11,0.12,glove,sx*0.03,-0.33,0.38,0,0,sh);{const hm=new T.Object3D();hm.position.set(sx*0.03,-0.33,0.36);sh.add(hm);hands.push(hm)}
     const pole=new T.Mesh(new T.CylinderGeometry(0.011,0.011,1.25,6),poleM);pole.position.set(sx*0.05,-0.62,0.12);pole.rotation.x=0.75;sh.add(pole);arms.push(sh)}
-  scene.add(root);return{root,spin,flip,body,upper,arms,lower}}
+  const boxMats=[jacket,pants,helmet,gog,glove];root.traverse(o=>{if(o.isMesh&&boxMats.includes(o.material))o.userData.box=1});
+  scene.add(root);return{root,spin,flip,body,upper,arms,lower,LI,feet,hands}}
 const skier=makeSkier();
+/* ---------- real human skier: the same CC0 MakeHuman man as Rush (kblood/CharacterCreator output/, all CC0-1.0) ----------
+   fitted shirt + jeans + boots tinted as ski gear, posed onto the skis and poles with two-bone IK every frame ---------- */
+const CC='https://cdn.jsdelivr.net/gh/kblood/CharacterCreator@master/output/',CC_PARTS=['clothing_shirt.glb','clothing_jeans.glb','clothing_boots.glb'];
+let humanSrc=null,humanFail=false;const humanWait=[];
+function withHuman(cb){if(humanSrc){try{cb(humanSrc)}catch(e){console.warn(e)}return}if(humanFail||!T.GLTFLoader||!T.SkeletonUtils)return;humanWait.push(cb);if(humanWait.length>1)return;
+  const fail=e=>{console.warn('rider model',e);humanFail=true;humanWait.length=0};
+  try{const ld=u=>fetch(CC+u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.arrayBuffer()}).then(ab=>parseGlb(ab));
+    Promise.all([ld('base_body.glb'),fetch(CC+'base_body.joints.json').then(r=>r.json()),...CC_PARTS.map(ld)]).then(([body,joints,...cl])=>{
+      humanSrc=prepHuman(body.scene,joints,cl.map(c=>c.scene));const w=humanWait.splice(0);for(const f of w)try{f(humanSrc)}catch(e){console.warn(e)}}).catch(fail)}catch(e){fail(e)}}
+/* GLB -> three scene, with the morph targets taken out first (r128 chokes on empty ones) and kept for CPU baking:
+   every mesh gets userData.mk = 'node:primitive', the key into the returned scene's userData.morph table */
+function glbSplit(ab){const dv=new DataView(ab),jl=dv.getUint32(12,true),json=JSON.parse(T.LoaderUtils.decodeText(new Uint8Array(ab,20,jl))),bo=20+jl,bin=new Uint8Array(ab,bo+8,dv.getUint32(bo,true));
+  const morph={},cache={},nodeOf={};json.nodes.forEach(n=>{if(n.mesh!==undefined)nodeOf[n.mesh]=n.name});
+  const read=ai=>{if(ai===undefined)return null;if(cache[ai])return cache[ai];const a=json.accessors[ai],n=a.count,out=new Float32Array(n*3);
+    const C={5120:[Int8Array,1,127],5121:[Uint8Array,1,255],5122:[Int16Array,2,32767],5123:[Uint16Array,2,65535],5125:[Uint32Array,4,1],5126:[Float32Array,4,1]}[a.componentType],sc=a.normalized?1/C[2]:1;
+    const get=(bvI,off,cnt,stride,comp,ctype)=>{const bv=json.bufferViews[bvI],base=(bv.byteOffset||0)+(off||0),D=new DataView(bin.buffer,bin.byteOffset+base),st=bv.byteStride||stride;return(i,c)=>{const o=i*st+c*ctype[1];
+      switch(ctype[0]){case Int8Array:return D.getInt8(o);case Uint8Array:return D.getUint8(o);case Int16Array:return D.getInt16(o,true);case Uint16Array:return D.getUint16(o,true);case Uint32Array:return D.getUint32(o,true);default:return D.getFloat32(o,true)}}};
+    if(a.bufferView!==undefined){const g=get(a.bufferView,a.byteOffset,n,C[1]*3,3,C);for(let i=0;i<n;i++)for(let c=0;c<3;c++)out[i*3+c]=g(i,c)*sc}
+    if(a.sparse){const sp=a.sparse,IC={5121:[Uint8Array,1],5123:[Uint16Array,2],5125:[Uint32Array,4]}[sp.indices.componentType],gi=get(sp.indices.bufferView,sp.indices.byteOffset,sp.count,IC[1],1,IC),gv=get(sp.values.bufferView,sp.values.byteOffset,sp.count,C[1]*3,3,C);
+      for(let k=0;k<sp.count;k++){const i=gi(k,0);for(let c=0;c<3;c++)out[i*3+c]=gv(k,c)*sc}}
+    return cache[ai]=out};
+  json.meshes.forEach((m,mi)=>{const names=(m.extras&&m.extras.targetNames)||[];m.primitives.forEach((p,pi)=>{if(p.targets){morph[nodeOf[mi]+':'+pi]={names,t:p.targets.map(t=>({p:t.POSITION,n:t.NORMAL})),read};delete p.targets}});delete m.weights;if(m.extras)delete m.extras.targetNames});
+  let js=JSON.stringify(json);while(js.length%4)js+=' ';const jb=new Uint8Array(js.length);for(let i=0;i<js.length;i++)jb[i]=js.charCodeAt(i)&255;
+  const tot=12+8+jb.length+8+bin.length,out=new Uint8Array(tot),od=new DataView(out.buffer);od.setUint32(0,0x46546C67,true);od.setUint32(4,2,true);od.setUint32(8,tot,true);
+  od.setUint32(12,jb.length,true);od.setUint32(16,0x4E4F534A,true);out.set(jb,20);const b0=20+jb.length;od.setUint32(b0,bin.length,true);od.setUint32(b0+4,0x004E4942,true);out.set(bin,b0+8);return{ab:out.buffer,morph}}
+function parseGlb(ab){const sp=glbSplit(ab);return new Promise((ok,no)=>new T.GLTFLoader().parse(sp.ab,'',g=>{g.scene.userData.morph=sp.morph;
+  g.scene.traverse(o=>{if(!o.isMesh)return;o.userData.mk=sp.morph[o.name+':0']||!o.parent?o.name+':0':o.parent.name+':'+o.parent.children.filter(c=>c.isMesh).indexOf(o)});ok(g)},no))}
+const deqS=a=>!a.normalized?1:a.array instanceof Int16Array?1/32767:a.array instanceof Int8Array?1/127:a.array instanceof Uint16Array?1/65535:a.array instanceof Uint8Array?1/255:1;
+/* morph weights -> plus the corrective products the asset expects (corr_A__B = A*B) */
+function corrW(names,w){const o=Object.assign({},w);for(const n of names||[]){const m=/^corr_(.+)__(.+)$/.exec(n);if(m)o[n]=(w[m[1]]||0)*(w[m[2]]||0)}return o}
+/* bake morph targets into plain float positions/normals (no morph attributes left on the GPU) */
+function bakeGeo(g,md,w,index){const P=g.attributes.position,N=g.attributes.normal,n=P.count,pos=new Float32Array(n*3),nor=N?new Float32Array(n*3):null,ps=deqS(P),ns=N?deqS(N):1;
+  for(let i=0;i<n;i++){pos[i*3]=P.getX(i)*ps;pos[i*3+1]=P.getY(i)*ps;pos[i*3+2]=P.getZ(i)*ps;if(N){nor[i*3]=N.getX(i)*ns;nor[i*3+1]=N.getY(i)*ns;nor[i*3+2]=N.getZ(i)*ns}}
+  if(md)for(const name in w){const k=md.names.indexOf(name),wt=w[name];if(k<0||!wt)continue;
+    for(const[A,out]of[[md.read(md.t[k].p),pos],[md.read(md.t[k].n),nor]]){if(!A||!out)continue;for(let i=0;i<n*3;i++)out[i]+=A[i]*wt}}
+  if(nor)for(let i=0;i<n*3;i+=3){const l=Math.hypot(nor[i],nor[i+1],nor[i+2])||1;nor[i]/=l;nor[i+1]/=l;nor[i+2]/=l}
+  const o=new T.BufferGeometry();o.setAttribute('position',new T.BufferAttribute(pos,3));if(nor)o.setAttribute('normal',new T.BufferAttribute(nor,3));
+  for(const k of['uv','skinIndex','skinWeight'])if(g.attributes[k])o.setAttribute(k,g.attributes[k]);const ix=index||g.index;if(ix)o.setIndex(ix);for(const gr of g.groups)o.addGroup(gr.start,gr.count,gr.materialIndex);o.computeBoundingSphere();return o}
+/* drop body triangles that sit under the clothes so skin never pokes through when the knees and elbows bend */
+function coverIdx(bp,index,clothPos){const C=0.03,h=new Map(),key=(x,y,z)=>((x+512)*1024+(y+512))*1024+(z+512);
+  for(const cp of clothPos)for(let i=0;i<cp.length;i+=3){const k=key(Math.floor(cp[i]/C),Math.floor(cp[i+1]/C),Math.floor(cp[i+2]/C));let a=h.get(k);if(!a)h.set(k,a=[]);a.push(cp[i],cp[i+1],cp[i+2])}
+  const n=bp.length/3,cov=new Uint8Array(n),r2=C*C;
+  for(let i=0;i<n;i++){const x=bp[i*3],y=bp[i*3+1],z=bp[i*3+2],cx=Math.floor(x/C),cy=Math.floor(y/C),cz=Math.floor(z/C);let hit=0;
+    for(let dx=-1;dx<=1&&!hit;dx++)for(let dy=-1;dy<=1&&!hit;dy++)for(let dz=-1;dz<=1&&!hit;dz++){const a=h.get(key(cx+dx,cy+dy,cz+dz));if(a)for(let j=0;j<a.length;j+=3){const ex=a[j]-x,ey=a[j+1]-y,ez=a[j+2]-z;if(ex*ex+ey*ey+ez*ez<r2){hit=1;break}}}cov[i]=hit}
+  const src=index.array,out=[];for(let t=0;t<src.length;t+=3)if(!(cov[src[t]]&&cov[src[t+1]]&&cov[src[t+2]]))out.push(src[t],src[t+1],src[t+2]);
+  return new T.BufferAttribute(n>65535?new Uint32Array(out):new Uint16Array(out),1)}
+function prepHuman(body,joints,cloth){let bm=null;body.traverse(o=>{if(o.isSkinnedMesh&&o.material&&o.material.name==='Skin')bm=o});
+  const cms=[];for(const c of cloth)c.traverse(o=>{if(o.isSkinnedMesh)cms.push(o)});
+  const mdOf=o=>{let r=o;while(r.parent)r=r.parent;return r.userData.morph&&r.userData.morph[o.userData.mk]},bmd=mdOf(bm),cmd=cms.map(mdOf);
+  const bp=bakeGeo(bm.geometry,bmd,corrW(bmd&&bmd.names,{gender_male:1})),cp=cms.map((c,i)=>bakeGeo(c.geometry,cmd[i],corrW(cmd[i]&&cmd[i].names,{gender_male:1})));
+  const idx=bm.geometry.index?coverIdx(bp.attributes.position.array,bm.geometry.index,cp.map(g=>g.attributes.position.array)):null;bp.dispose();cp.forEach(g=>g.dispose());
+  return{body,bodyGeo:bm.geometry,idx,joints,cloth:cms,cmd,morph:body.userData.morph,names:bmd?bmd.names:[]}}
+function tintMat(m0,o){const m=m0.clone();const t=m.userData&&m.userData.tint,g=t&&t.gain||1,set=hex=>m.color.set(hex).convertSRGBToLinear().multiplyScalar(g),n=m.name||'';
+  if(n==='Skin'){set(o.skin);m.roughness=0.55}else if(n==='Eyebrow'||n==='Eyelash'||n.startsWith('Hair'))set(o.hair);else if(n==='Iris')set(o.eye);
+  else if(/shirt/i.test(n))set(o.shirt);else if(/jeans/i.test(n))set(o.pants);else if(/boot/i.test(n))set(o.boots);
+  if(o.robot&&n==='Skin')m.metalness=0.4;if(o.glow){m.emissive=new T.Color(o.glow);m.emissiveIntensity=0.1}m.needsUpdate=true;return m}
+/* the rig doesn't follow body morphs by itself: move each joint by the sidecar offsets and rebase the bind matrices */
+function applyJoints(man,joints,w){man.updateMatrixWorld(true);const bones=[],by={};man.traverse(x=>{if(x.isBone){bones.push(x);by[x.name]=x}});const d=new Map(bones.map(b=>[b,new T.Vector3()])),v=new T.Vector3();
+  for(const k in w){const off=joints.morphs&&joints.morphs[k];if(!off||!w[k])continue;for(const nm in off)if(by[nm])d.get(by[nm]).add(v.fromArray(off[nm]).multiplyScalar(w[k]))}
+  const old=new Map(bones.map(b=>[b,b.matrixWorld.clone()])),mv=bones.map(b=>{const x=d.get(b).clone();if(d.has(b.parent))x.sub(d.get(b.parent));return x.applyMatrix4(new T.Matrix4().extractRotation(b.parent.matrixWorld).invert())});
+  bones.forEach((b,i)=>b.position.add(mv[i]));man.updateMatrixWorld(true);
+  const sks=new Set();man.traverse(x=>{if(x.isSkinnedMesh)sks.add(x.skeleton)});
+  for(const sk of sks)sk.bones.forEach((b,i)=>{sk.boneInverses[i]=new T.Matrix4().copy(b.matrixWorld).invert().multiply(old.get(b)).multiply(sk.boneInverses[i])})}
+function buildHuman(src,o){const man=T.SkeletonUtils.clone(src.body),bones={},drop=[];man.traverse(x=>{if(x.isBone)bones[x.name]=x;
+    /* r128 Skeleton.clone shares the boneInverses array with the source: give every rider its own copy */
+    if(x.isSkinnedMesh)x.skeleton.boneInverses=x.skeleton.boneInverses.map(m=>m.clone())});
+  man.traverse(x=>{if(!x.isMesh)return;const mn=(x.material&&x.material.name)||'';if(/Teeth|Tongue/.test(mn)||/Teeth|Tongue/.test(x.name)){drop.push(x);return}
+    const md=src.morph&&src.morph[x.userData.mk];x.geometry=bakeGeo(x.geometry,md,corrW(md&&md.names,o.w),x.geometry===src.bodyGeo?src.idx:null);
+    x.material=Array.isArray(x.material)?x.material.map(m=>tintMat(m,o)):tintMat(x.material,o);x.castShadow=true;x.frustumCulled=false});
+  for(const x of drop)x.parent.remove(x);
+  src.cloth.forEach((cm,ci)=>{const md=src.cmd[ci],m=new T.SkinnedMesh(bakeGeo(cm.geometry,md,corrW(md&&md.names,o.w)),tintMat(cm.material,o));
+    m.bind(new T.Skeleton(cm.skeleton.bones.map(b=>bones[b.name]),cm.skeleton.boneInverses.map(x=>x.clone())),cm.bindMatrix);m.castShadow=true;m.frustumCulled=false;man.add(m)});
+  applyJoints(man,src.joints,corrW(src.names,o.w));return man}
+/* freeze a posed skinned mesh into a plain mesh in `space` coordinates (the pose never changes, so no GPU skinning) */
+function freezeSkin(o,space){o.skeleton.update();const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight,ws=deqS(SW),n=P.count,bm=o.skeleton.boneMatrices;
+  const W=new T.Matrix4().copy(space).multiply(o.matrixWorld).multiply(o.bindMatrixInverse),B=o.bindMatrix.elements,pos=new Float32Array(n*3),nor=N?new Float32Array(n*3):null,S=new Float32Array(16),F=new T.Matrix4(),v=new T.Vector3(),q=new T.Vector3();
+  for(let i=0;i<n;i++){S.fill(0);const ix=[SI.getX(i),SI.getY(i),SI.getZ(i),SI.getW(i)],wt=[SW.getX(i)*ws,SW.getY(i)*ws,SW.getZ(i)*ws,SW.getW(i)*ws];
+    for(let k=0;k<4;k++){const w=wt[k];if(!w)continue;const b=ix[k]*16;for(let e=0;e<16;e++)S[e]+=bm[b+e]*w}
+    F.fromArray(S).multiply(o.bindMatrix).premultiply(W);v.fromBufferAttribute(P,i).applyMatrix4(F);pos[i*3]=v.x;pos[i*3+1]=v.y;pos[i*3+2]=v.z;
+    if(N){q.fromBufferAttribute(N,i).transformDirection(F);nor[i*3]=q.x;nor[i*3+1]=q.y;nor[i*3+2]=q.z}}
+  const out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(pos,3));if(nor)out.setAttribute('normal',new T.BufferAttribute(nor,3));if(g.attributes.uv)out.setAttribute('uv',g.attributes.uv);if(g.index)out.setIndex(g.index);
+  for(const gr of g.groups)out.addGroup(gr.start,gr.count,gr.materialIndex);out.computeBoundingSphere();
+  const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.skinning=false;m.dispose();return c}),me=new T.Mesh(out,Array.isArray(o.material)?mats:mats[0]);me.castShadow=true;return me}
+/* goggles (built in helmet units, ~1.2 wide; scaled down to sit on the mask): mirrored rainbow lens, black frame, strap round the back */
+let gogM=null;
+function goggles(){
+  if(!gogM){const lg=new T.CylinderGeometry(0.44,0.44,0.3,24,6,true,-1.05,2.1),c=[],p=lg.attributes.position,col=new T.Color();
+    for(let i=0;i<p.count;i++){const t=Math.atan2(p.getX(i),p.getZ(i))/2.1+0.5,v=p.getY(i)/0.3+0.5;col.setHSL((0.95-t*0.55+v*0.25)%1,0.85,0.45+v*0.1);c.push(col.r,col.g,col.b)}
+    lg.setAttribute('color',new T.Float32BufferAttribute(c,3));lg.scale(1.2,1,1);lg.translate(0,0,0.13);
+    const fg=new T.CylinderGeometry(0.455,0.455,0.4,24,1,true,-1.15,2.3);fg.scale(1.2,1,1);fg.translate(0,0,0.1);
+    const sg=new T.CylinderGeometry(0.64,0.64,0.16,28,1,true,1.0,2*Math.PI-2.0);sg.scale(1,1,0.86);sg.translate(0,0.02,-0.08);
+    gogM={lg,fg,sg,lens:new T.MeshStandardMaterial({vertexColors:true,roughness:0.15,metalness:0.3,emissive:0x222222,side:T.DoubleSide}),blk:new T.MeshStandardMaterial({color:0x0c0c0e,roughness:0.6,side:T.DoubleSide})}}
+  const g=new T.Group(),a=new T.Mesh(gogM.fg,gogM.blk),b=new T.Mesh(gogM.lg,gogM.lens),c=new T.Mesh(gogM.sg,gogM.blk);g.add(a,b,c);g.position.set(0,0,0.02);return g}
+const RSKIN=['#f1d0b7','#e2b392','#c98f6a','#ad744e','#8c5a39','#734528','#5a341d','#d9a882','#3e2414'],RHAIR=['#2a1d14','#4a2f1c','#140f0c','#7a5230','#1c1410','#a07a4a','#0e0b09','#5a3a22','#1a1a1a'],REYE=['#4a2f19','#3a5f8a','#4f6b3a','#2b1a10','#6a4a2a','#3a3f44'];
+const wpos=(o,v)=>v.setFromMatrixPosition(o.matrixWorld);
+const _iq1=new T.Quaternion(),_iq2=new T.Quaternion(),_iv1=new T.Vector3(),_iv2=new T.Vector3(),_iv3=new T.Vector3();
+/* rotate bone b (keeping its twist) so the direction to its child bone points along dir */
+function aimBone(b,child,dir){if(!b||!child)return;wpos(b,_iv1);wpos(child,_iv2).sub(_iv1).normalize();_iq1.setFromUnitVectors(_iv2,_iv3.copy(dir).normalize());b.getWorldQuaternion(_iq2);_iq2.premultiply(_iq1);
+  b.parent.getWorldQuaternion(_iq1).invert();b.quaternion.copy(_iq1.multiply(_iq2));b.updateMatrixWorld(true)}
+function ik2(a,b,c,tgt,pole){if(!a||!b||!c)return;const A=wpos(a,new T.Vector3()),l1=A.distanceTo(wpos(b,new T.Vector3())),l2=wpos(b,new T.Vector3()).distanceTo(wpos(c,new T.Vector3()));
+  const D=tgt.clone().sub(A);let d=Math.max(Math.abs(l1-l2)+1e-3,Math.min(D.length(),(l1+l2)*0.995));const dir=D.normalize(),x=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-x*x));
+  const pp=pole.clone().addScaledVector(dir,-pole.dot(dir)).normalize(),E=A.clone().addScaledVector(dir,x).addScaledVector(pp,h);
+  aimBone(a,b,E.sub(A));aimBone(b,c,tgt.clone().sub(wpos(b,new T.Vector3())))}
+/* riding pose in bike space: hips on the seat, back leaning over the bars, hands on the grips, feet on the pegs */
+
+/* knit ski mask (balaclava) pulled over the head and neck, goggles on top */
+function skiMask(){const g=new T.Group(),knitC=document.createElement('canvas');knitC.width=64;knitC.height=64;const x=knitC.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,64,64);
+  for(let i=0;i<64;i+=4)for(let j=0;j<64;j+=8){x.fillStyle='#b0b0b0';x.beginPath();x.ellipse(i+2,j+4,1.6,3.6,0,0,TAU);x.fill()}
+  const bump=new T.CanvasTexture(knitC);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(10,6);
+  const knit=stdM({color:0x1b1d22,roughness:1,bumpMap:bump,bumpScale:0.004}),band=stdM({color:0xff6b2c,roughness:1,bumpMap:bump,bumpScale:0.004});
+  const head=new T.Mesh(new T.SphereGeometry(0.112,28,20),knit);head.scale.set(0.95,1.12,1.08);head.castShadow=true;g.add(head);
+  const neck=new T.Mesh(new T.CylinderGeometry(0.07,0.085,0.17,20,1,true),knit);neck.position.set(0,-0.12,-0.01);neck.rotation.x=0.12;neck.castShadow=true;g.add(neck);
+  const st=new T.Mesh(new T.TorusGeometry(0.104,0.011,8,32),band);st.rotation.x=Math.PI/2-0.25;st.position.y=0.07;st.scale.set(0.95,1.08,1);g.add(st);
+  const pom=new T.Mesh(new T.SphereGeometry(0.035,12,10),band);pom.position.set(0,0.13,-0.01);g.add(pom);
+  const gg=goggles();gg.scale.setScalar(0.19);gg.position.set(0,0.015,0.0);g.add(gg);return g}
+const RIDER={man:null};
+withHuman(src=>{const fr=rng(7),face={};
+  for(const st of['nose_width','nose_length','jaw_width','chin','cheekbones']){const v=(fr()*2-1)*0.5;face['face_'+st+(v<0?'_decr':'_incr')]=Math.abs(v)}
+  const w=Object.assign({gender_male:1,muscle_max:0.4,proportions_ideal:0.5,weight_max:0.1},face);
+  const man=buildHuman(src,{w,skin:RSKIN[2],hair:RHAIR[0],eye:REYE[1],shirt:'#ff6b2c',pants:'#1f2a38',boots:'#2a2d33'});
+  const B=n=>man.getObjectByName(n),hold=new T.Group();hold.add(man);man.updateMatrixWorld(true);
+  const pel=B('pelvis'),hd=B('head'),nk=B('neck_01'),ft=B('foot_l');if(!pel||!hd||!ft)return;
+  /* scale so the head joint stands ~1.5 m above the ankles, then drop the hips onto the stance height */
+  const v=new T.Vector3(),h0=wpos(hd,v).y-wpos(ft,new T.Vector3()).y;if(h0>0.3)man.scale.setScalar(1.5/h0);man.updateMatrixWorld(true);
+  man.position.add(new T.Vector3(0,0.86,-0.05).sub(wpos(pel,v)));man.updateMatrixWorld(true);
+  /* ski mask on the head bone */
+  if(nk){const p0=wpos(hd,new T.Vector3()),up=p0.clone().sub(wpos(nk,new T.Vector3())).normalize(),m=skiMask();m.position.copy(p0).addScaledVector(up,0.085*man.scale.x);m.position.z+=0.012;m.rotation.x=Math.atan2(up.z,up.y);hold.add(m);hold.updateMatrixWorld(true);hd.attach(m)}
+  const sp=['spine_01','spine_02','spine_03'].map(B).filter(Boolean),
+    legs=[['r',-1,0],['l',1,1]].map(([s,sx,i])=>({a:B('thigh_'+s),b:B('calf_'+s),c:B('foot_'+s),d:B('ball_'+s),sx,t:skier.feet[i]})),
+    arms=[['r',-1,0],['l',1,1]].map(([s,sx,i])=>({a:B('upperarm_'+s),b:B('lowerarm_'+s),c:B('hand_'+s),d:B('middle_01_'+s),sx,t:skier.hands[i]})),
+    anim=[...sp,nk,...legs.flatMap(l=>[l.a,l.b,l.c]),...arms.flatMap(l=>[l.a,l.b,l.c])].filter(Boolean);
+  /* the hips sit where the old block body's did, so the box skier (kept until now as the loading fallback) goes away */
+  skier.root.traverse(o=>{if(o.userData.box)o.visible=false});
+  while(hold.children.length)skier.body.add(hold.children[0]);
+  Object.assign(RIDER,{man,sp,nk,legs,arms,anim,rest:anim.map(b=>b.quaternion.clone())})});
+const _rq=[0,1,2,3,4,5].map(()=>new T.Quaternion()),_rX=V(1,0,0),_rv=new T.Vector3(),_rp=new T.Vector3(),_rd=new T.Vector3();
+/* rotate bone b by world-space rotation q about its own joint */
+function rotW(b,q){if(!b)return;b.getWorldQuaternion(_rq[4]).premultiply(q);b.parent.getWorldQuaternion(_rq[5]).invert();b.quaternion.copy(_rq[5].multiply(_rq[4]));b.updateMatrixWorld(true)}
+/* every frame: reset the bones, bend the spine like the old upper-body group, IK the legs to the boots and the hands to the pole grips */
+function poseRider(){const R=RIDER;if(!R.man)return;R.anim.forEach((b,i)=>b.quaternion.copy(R.rest[i]));skier.root.updateMatrixWorld(true);
+  const[bq,uq,dq,pq]=_rq;skier.body.getWorldQuaternion(bq);skier.upper.getWorldQuaternion(uq);
+  const lean=0.3,ux=skier.upper.rotation.x;
+  dq.setFromAxisAngle(_rX,lean).premultiply(uq).multiply(bq.invert());pq.set(0,0,0,1).slerp(dq,1/R.sp.length);for(const b of R.sp)rotW(b,pq);
+  skier.upper.getWorldQuaternion(uq);dq.setFromAxisAngle(_rX,-(ux+lean)*0.7);dq.premultiply(uq).multiply(pq.copy(uq).invert());rotW(R.nk,dq);
+  skier.LI.getWorldQuaternion(bq);
+  for(const l of R.legs){l.t.getWorldPosition(_rv);ik2(l.a,l.b,l.c,_rv,_rp.set(l.sx*0.12,0,1).applyQuaternion(bq));aimBone(l.c,l.d,_rd.set(0,-0.3,1).applyQuaternion(bq))}
+  skier.upper.getWorldQuaternion(uq);
+  for(const a of R.arms){a.t.getWorldPosition(_rv);ik2(a.a,a.b,a.c,_rv.clone(),_rp.set(a.sx*0.9,-0.5,-0.6).applyQuaternion(uq));aimBone(a.c,a.d,_rd.set(a.sx*0.15,-0.5,1).applyQuaternion(uq))}}
+
 
 /* ---------- Jimmy the miniature poodle ---------- */
 function makePoodle(){const g=new T.Group(),fur=stdM({color:0xf3efe8,roughness:1}),fur2=stdM({color:0xffffff,roughness:1}),dark=stdM({color:0x1a1210,roughness:0.3}),ski2=stdM({color:0xff6b2c,roughness:0.4}),gog=stdM({color:0x23b4ff,metalness:1,roughness:0.1});
@@ -426,6 +576,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   skier.arms[0].rotation.x+=(PO[5]-skier.arms[0].rotation.x)*pk;skier.arms[1].rotation.x+=(PO[6]-skier.arms[1].rotation.x)*pk;
   skier.body.position.y+=(-0.95-PO[7]-skier.body.position.y)*pk;
   if(b.tumble&&b.bail>0){const t=b.tumble;const ts=mode==='play'&&!paused?1:0;b.rx+=t.rx*dt*3*ts;b.rz+=t.rz*dt*2.2*ts;skier.flip.rotation.x=b.rx;skier.flip.rotation.z=b.rz}else{b.rx=0;b.rz=0;skier.flip.rotation.z=0}
+  poseRider();
   /* camera: behind the line of travel */
   b.ca+=wrapA(b.a-b.ca)*Math.min(1,dt*4);
   const cdx=Math.sin(b.ca),cdz=-Math.cos(b.ca);
