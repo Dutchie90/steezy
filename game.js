@@ -142,16 +142,16 @@ function makeSkier(){let dflt=null;const root=new T.Group(),spin=new T.Group(),f
   const box=(w,h,d,m,x,y,z,rx=0,rz=0,par=dflt)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;par.add(o);return o};
   /* legs and skis hang from the hips so grabs can tuck and tweak them */
   const feet=[],hands=[],lower=new T.Group(),LI=new T.Group();lower.position.y=0.95;LI.position.y=-0.95;lower.add(LI);body.add(lower);dflt=LI;
-  for(const sx of[-1,1]){box(0.1,0.03,1.7,skiM,sx*0.13,0.02,0.05);box(0.096,0.006,1.4,skiTop,sx*0.13,0.04,0.02);box(0.1,0.03,0.28,skiM,sx*0.13,0.07,0.98,-0.45);box(0.1,0.03,0.18,skiM,sx*0.13,0.05,-0.84,0.3);
-    box(0.14,0.24,0.32,dark,sx*0.13,0.16,0.02);{const fm=new T.Object3D();fm.position.set(sx*0.13,0.14,-0.02);LI.add(fm);feet.push(fm)}box(0.13,0.46,0.15,pants,sx*0.13,0.45,0.09,-0.32);box(0.15,0.46,0.17,pants,sx*0.13,0.8,0.05,0.42)}
+  const skiG=[];for(const sx of[-1,1]){const sg=new T.Group();LI.add(sg);skiG.push(sg);dflt=sg;box(0.1,0.03,1.7,skiM,sx*0.13,0.02,0.05);box(0.096,0.006,1.4,skiTop,sx*0.13,0.04,0.02);box(0.1,0.03,0.28,skiM,sx*0.13,0.07,0.98,-0.45);box(0.1,0.03,0.18,skiM,sx*0.13,0.05,-0.84,0.3);
+    box(0.14,0.24,0.32,dark,sx*0.13,0.16,0.02);{const fm=new T.Object3D();fm.position.set(sx*0.13,0.14,-0.02);sg.add(fm);feet.push(fm)}dflt=LI;box(0.13,0.46,0.15,pants,sx*0.13,0.45,0.09,-0.32);box(0.15,0.46,0.17,pants,sx*0.13,0.8,0.05,0.42)}
   dflt=body;body.add(upper);upper.position.set(0,0.98,0);
   box(0.44,0.58,0.28,jacket,0,0.28,0.02,0.32,0,upper);box(0.46,0.12,0.3,jacket,0,0.02,-0.04,0,0,upper);
   const head=new T.Mesh(new T.SphereGeometry(0.155,18,14),helmet);head.position.set(0,0.68,0.12);head.castShadow=true;upper.add(head);
   box(0.24,0.075,0.08,gog,0,0.67,0.25,0,0,upper);box(0.2,0.1,0.06,dark,0,0.56,0.22,0,0,upper).userData.box=1;
   const arms=[];for(const sx of[-1,1]){const sh=new T.Group();sh.position.set(sx*0.26,0.45,0.04);upper.add(sh);box(0.11,0.34,0.12,jacket,0,-0.15,0.04,-0.5,sx*0.15,sh);box(0.1,0.3,0.1,jacket,sx*0.03,-0.3,0.22,-1.25,0,sh);box(0.11,0.11,0.12,glove,sx*0.03,-0.33,0.38,0,0,sh);{const hm=new T.Object3D();hm.position.set(sx*0.03,-0.33,0.36);sh.add(hm);hands.push(hm)}
-    const pole=new T.Mesh(new T.CylinderGeometry(0.011,0.011,1.25,6),poleM);pole.position.set(sx*0.05,-0.62,0.12);pole.rotation.x=0.75;sh.add(pole);arms.push(sh)}
+    const pole=new T.Mesh(new T.CylinderGeometry(0.011,0.011,1.25,6),poleM);pole.position.set(sx*0.05,-0.62,0.12);pole.rotation.x=0.75;sh.add(pole);sh.userData.pole=pole;arms.push(sh)}
   const boxMats=[jacket,pants,helmet,gog,glove];root.traverse(o=>{if(o.isMesh&&boxMats.includes(o.material))o.userData.box=1});
-  scene.add(root);return{root,spin,flip,body,upper,arms,lower,LI,feet,hands}}
+  scene.add(root);return{root,spin,flip,body,upper,arms,lower,LI,feet,hands,skiG}}
 const skier=makeSkier();
 /* ---------- real human skier: the same CC0 MakeHuman man as Rush (kblood/CharacterCreator output/, all CC0-1.0) ----------
    fitted shirt + jeans + boots tinted as ski gear, posed onto the skis and poles with two-bone IK every frame ---------- */
@@ -297,8 +297,10 @@ function poseRider(){const R=RIDER;if(!R.man)return;R.anim.forEach((b,i)=>b.quat
   const lean=0.3,ux=skier.upper.rotation.x;
   dq.setFromAxisAngle(_rX,lean).premultiply(uq).multiply(bq.invert());pq.set(0,0,0,1).slerp(dq,1/R.sp.length);for(const b of R.sp)rotW(b,pq);
   skier.upper.getWorldQuaternion(uq);dq.setFromAxisAngle(_rX,-(ux+lean)*0.7);dq.premultiply(uq).multiply(pq.copy(uq).invert());rotW(R.nk,dq);
+  if(R.nk&&R.roll){skier.upper.getWorldQuaternion(uq);_rd.set(0,1,0).applyQuaternion(uq);dq.setFromAxisAngle(_rd,-(R.roll)*0.45);rotW(R.nk,dq)}
   skier.LI.getWorldQuaternion(bq);
-  for(const l of R.legs){l.t.getWorldPosition(_rv);ik2(l.a,l.b,l.c,_rv,_rp.set(l.sx*0.12,0,1).applyQuaternion(bq));aimBone(l.c,l.d,_rd.set(0,-0.3,1).applyQuaternion(bq))}
+  for(const l of R.legs){l.t.getWorldPosition(_rv);ik2(l.a,l.b,l.c,_rv,_rp.set(l.sx*0.12-(R.roll||0)*0.9,0,1).applyQuaternion(bq));aimBone(l.c,l.d,_rd.set(0,-0.3,1).applyQuaternion(bq))}
+  /* (knees are steered toward the inside of the turn via the pole vectors above) */
   skier.upper.getWorldQuaternion(uq);
   for(const a of R.arms){a.t.getWorldPosition(_rv);ik2(a.a,a.b,a.c,_rv.clone(),_rp.set(a.sx*0.9,-0.5,-0.6).applyQuaternion(uq));aimBone(a.c,a.d,_rd.set(a.sx*0.15,-0.5,1).applyQuaternion(uq))}}
 
@@ -421,7 +423,7 @@ function spawnTrees(){const s0=sk?sk.s:0;let ch=false;while(gen.tree<s0+780){tre
   if(trees.length&&trees[0].s<s0-70){while(trees.length&&trees[0].s<s0-70)trees.shift();ch=true}
   if(ch)treeDirty=true}
 
-function newSkier(){return{x:0,s:8,a:0,ca:0,v:14,hy:0,vn:0,air:false,by:0,pitch:0,grind:null,bail:0,tuck:0,onF:null,fu:0,airT:0,spin:0,flip:0,grabT:0,grab:'',switchOff:false,stance:0,grindT:0,grindM:0,grindSU:0,lean:0,rx:0,rz:0,vb:0}}
+function newSkier(){return{x:0,s:8,a:0,ca:0,v:14,hy:0,vn:0,air:false,by:0,pitch:0,grind:null,bail:0,tuck:0,onF:null,fu:0,airT:0,spin:0,flip:0,grabT:0,grab:'',switchOff:false,stance:0,grindT:0,grindM:0,grindSU:0,lean:0,om:0,lastTurn:0,plant:0,plantSide:0,rx:0,rz:0,vb:0}}
 function start(tm){tm=tm===true||!tutDone;audioInit();hideJimmy();R=rng(Date.now()|0);trees.length=0;clearParts();gen={tree:-60};
   sk=newSkier();run={score:0,combo:0,comboT:0,tricks:0,bestTrick:null,top:0,t:0,bails:0,done:false,dead:false};
   if(tm){clearFeats();arch(4,'DROP IN','#ff6b2c')}else genFeatures();$('prog').hidden=true;$('hint').hidden=tm;spawnTrees();refreshTrees();camInit=false;mode='play';paused=false;releaseKeys();jumpEdge=qEdge=eEdge=false;
@@ -503,7 +505,9 @@ function step(dt){const b=sk;run.t+=dt;if(run.comboT>0){run.comboT-=dt;if(run.co
   b.v=Math.max(0,b.v+acc*dt);
   const tr=2.1/(1+b.v/40);b.a+=turn*tr*dt;b.a=Math.max(-1.35,Math.min(1.35,b.a));
   if(turn)b.v-=Math.abs(turn)*b.v*0.05*dt;
-  b.lean+=(turn*Math.min(1,b.v/10)*0.45-b.lean)*Math.min(1,dt*6);
+  /* turn rate the body leans against (smoothed like a skier rolling onto the new edges) */
+  b.om+=(turn*tr*Math.min(1,b.v/8)-b.om)*Math.min(1,dt*5);
+  if(turn&&turn!==b.lastTurn&&b.v>4){b.plant=0.45;b.plantSide=turn}b.lastTurn=turn;if(b.plant>0)b.plant-=dt;
   b.s+=Math.cos(b.a)*b.v*dt;b.x+=Math.sin(b.a)*b.v*dt;
   if(Math.abs(b.x)>PW+40){b.x=Math.sign(b.x)*(PW+40);b.a*=0.5}
   b.by+=(Math.round(b.by/Math.PI)*Math.PI-b.by)*Math.min(1,dt*6);
@@ -562,11 +566,18 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   const sy=-SL*Math.cos(b.a)+Math.tan(pitchUp);skier.root.lookAt(b.x+dx,wy+sy,z+dz);
   if(!paused){b.vb+=wrapA(b.pitch-b.vb)*Math.min(1,dt*18)}
   skier.spin.rotation.y=b.by;skier.flip.rotation.x=b.vb;
-  skier.root.rotation.z+=0;skier.body.rotation.z=b.air||b.grind?0:-b.lean;
+  /* real carving: the whole skier inclines into the turn (balance angle atan(v*omega/g)), the inside ski rides up so
+     the inside leg flexes and the outside leg extends, the hips/knees angulate so the upper body stays quieter */
+  const onSnow=!b.air&&!b.grind&&b.bail<=0,sw=Math.cos(b.by)<0?-1:1;
+  const incl=onSnow?Math.max(-0.85,Math.min(0.85,Math.atan(b.v*b.om/G)*1.15)):0;b.lean+=(incl-b.lean)*Math.min(1,dt*10);
+  const roll=b.lean*sw;skier.body.rotation.z=roll;
+  skier.skiG.forEach((g,i)=>{g.position.y=-(i?1:-1)*0.13*Math.tan(roll)});
+  RIDER.roll=roll;
   /* pose: tuck, grab, bail tumble */
   const tuck=b.air?0:b.tuck,grab=b.air&&b.grab&&K('J');
   /* pose targets: [upper pitch, upper twist, lower pitch, lower roll, knee lift, left arm, right arm, crouch] */
-  const PO=!grab?[tuck*0.55,0,0,0,0,b.air?-0.6:0,b.air?-0.6:0,tuck*0.12]
+  const fall=onSnow?Math.max(-0.5,Math.min(0.5,b.a*0.45))*sw:0,flex=Math.abs(b.lean)*0.12;
+  const PO=!grab?[tuck*0.55+Math.abs(b.lean)*0.25,fall,0,0,0,b.air?-0.6:0,b.air?-0.6:0,tuck*0.12+flex]
     :b.grab==='Tail grab'?[0.5,-0.55,0.6,0,0.3,-1.0,1.45,0.18]
     :b.grab==='Japan grab'?[0.85,0.3,-0.35,0.35,0.3,0.95,-0.9,0.2]
     :[0.9,0,0,0,0.12,0.9,0.9,0.25];
@@ -575,6 +586,12 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   lw.rotation.x+=(PO[2]-lw.rotation.x)*pk;lw.rotation.z+=(PO[3]-lw.rotation.z)*pk;lw.position.y+=(0.95+PO[4]-lw.position.y)*pk;
   skier.arms[0].rotation.x+=(PO[5]-skier.arms[0].rotation.x)*pk;skier.arms[1].rotation.x+=(PO[6]-skier.arms[1].rotation.x)*pk;
   skier.body.position.y+=(-0.95-PO[7]-skier.body.position.y)*pk;
+  /* angulation: chest tips back toward level against the lean */
+  skier.upper.rotation.z+=((onSnow?-roll*0.55:0)-skier.upper.rotation.z)*pk;
+  /* pole plant on the inside of each new turn: wrist flicks forward, the pole swings down to touch the snow, then trails again */
+  for(let i=0;i<2;i++){const a=skier.arms[i],pl=a.userData.pole,inside=onSnow&&b.plant>0&&((b.plantSide>0)===(i===0))===(sw>0),k=inside?Math.sin(Math.PI*(1-b.plant/0.45)):0;
+    a.rotation.x+=(PO[5+i]-0.55*k-(onSnow?Math.abs(b.lean)*0.25:0)-a.rotation.x)*pk;a.rotation.z=(i?1:-1)*(onSnow?0.12+Math.abs(b.lean)*0.18:0);
+    const rho=0.75-0.55*k;pl.rotation.x=rho;pl.position.set((i?1:-1)*0.05,-0.33-0.39*Math.cos(rho)+0.0,0.38-0.39*Math.sin(rho))}
   if(b.tumble&&b.bail>0){const t=b.tumble;const ts=mode==='play'&&!paused?1:0;b.rx+=t.rx*dt*3*ts;b.rz+=t.rz*dt*2.2*ts;skier.flip.rotation.x=b.rx;skier.flip.rotation.z=b.rz}else{b.rx=0;b.rz=0;skier.flip.rotation.z=0}
   poseRider();
   /* camera: behind the line of travel */
